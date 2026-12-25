@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK and validate traffic profile
 
 on:
   push:
@@ -6,7 +6,23 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  validate-profile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Download sing-box-extended validator
+        run: |
+          mkdir -p /tmp/sing-box
+          curl -fsSL "https://github.com/shtorm-7/sing-box-extended/releases/download/v1.14.10-extended-2.7.6/sing-box-1.14.10-extended-2.7.6-linux-amd64.tar.gz" -o /tmp/sing-box.tar.gz
+          tar -xzf /tmp/sing-box.tar.gz -C /tmp/sing-box
+      - name: Validate 2 Mbps TUN profile
+        run: |
+          SB_BIN="$(find /tmp/sing-box -type f -name sing-box | head -n 1)"
+          test -n "$SB_BIN"
+          "$SB_BIN" check -c config/tv-2mbps-sing-box-extended.json
+
+  build-prototype:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -20,10 +36,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Build Debug APK
+      - name: Build Debug APK (UI prototype only)
         run: gradle assembleDebug
-      - name: Upload APK Artifact
+      - name: Upload prototype APK (not for live VPN use)
         uses: actions/upload-artifact@v4
         with:
-          name: TvSpeedLimiter-debug-apk
+          name: TvSpeedLimiter-UI-prototype-DO-NOT-USE-AS-VPN
           path: app/build/outputs/apk/debug/*.apk
