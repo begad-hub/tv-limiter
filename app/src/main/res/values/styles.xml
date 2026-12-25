@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.TvSpeedLimiter" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#111827</item>
+        <item name="android:textColor">#F9FAFB</item>
+    </style>
+</resources>
