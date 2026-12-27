@@ -4,7 +4,6 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
-import android.net.IpPrefix
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -13,7 +12,6 @@ import io.nekohasekai.libbox.*
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
-import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicBoolean
 
 class ThrottleVpnService : VpnService() {
@@ -86,30 +84,8 @@ class ThrottleVpnService : VpnService() {
         }
     }
 
-    private fun createPlatformInterface(): PlatformInterface {
-        val type = PlatformInterface::class.java
-        val invocation = InvocationHandler { _, method, args ->
-            val values = args ?: emptyArray()
-            when (method.name) {
-                "openTun" -> establishTun(values[0] as TunOptions)
-                "autoDetectInterfaceControl", "bindInterfaceControl" -> { protect(values[0] as Int); null }
-                "usePlatformAutoDetectInterfaceControl" -> true
-                "getInterfaces" -> networkInterfaceIterator()
-                "underNetworkExtension", "underAppStore", "includeAllNetworks", "usePlatformBridge", "usePlatformShell" -> false
-                "tailscaleHostname" -> Build.MODEL ?: "Android TV"
-                "readWIFIState" -> Libbox.newWIFIState("", "")
-                "localDNSTransport" -> null
-                "sendNotification", "cancelNotification", "clearDNSCache", "registerMyInterface",
-                "startDefaultInterfaceMonitor", "closeDefaultInterfaceMonitor", "startNeighborMonitor",
-                "closeNeighborMonitor" -> null
-                "toString" -> "TV Speed Limiter PlatformInterface"
-                "hashCode" -> System.identityHashCode(this)
-                "equals" -> this === values.firstOrNull()
-                else -> defaultValue(method)
-            }
-        }
-        return Proxy.newProxyInstance(type.classLoader, arrayOf(type), invocation) as PlatformInterface
-    }
+    private fun createPlatformInterface(): PlatformInterface =
+        LibboxPlatformInterface(this, ::establishTun).create()
 
     private fun createCommandServerHandler(): CommandServerHandler {
         val type = CommandServerHandler::class.java
@@ -134,90 +110,10 @@ class ThrottleVpnService : VpnService() {
     }
 
     private fun establishTun(options: TunOptions): Int {
-        val builder = Builder().setSession("TV Speed Limiter").setMtu(options.mtu)
-            .addDisallowedApplication(packageName)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
-        val address4 = options.inet4Address.toRouteList()
-        val address6 = options.inet6Address.toRouteList()
-        address4.forEach { builder.addAddress(it.address(), it.prefix()) }
-        address6.forEach { builder.addAddress(it.address(), it.prefix()) }
-        if (options.autoRoute) {
-            options.dnsServerAddress.forEachString { if (it.isNotBlank()) builder.addDnsServer(it) }
-            val v4 = options.inet4RouteAddress.toRouteList().ifEmpty { options.inet4RouteRange.toRouteList() }
-            val v6 = options.inet6RouteAddress.toRouteList().ifEmpty { options.inet6RouteRange.toRouteList() }
-            if (v4.isEmpty() && address4.isNotEmpty()) builder.addRoute("0.0.0.0", 0)
-            if (v6.isEmpty() && address6.isNotEmpty()) builder.addRoute("::", 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                v4.forEach { builder.addRoute(IpPrefix(InetAddress.getByName(it.address()), it.prefix())) }
-                v6.forEach { builder.addRoute(IpPrefix(InetAddress.getByName(it.address()), it.prefix())) }
-                options.inet4RouteExcludeAddress.forEachRoute {
-                    builder.excludeRoute(IpPrefix(InetAddress.getByName(it.address()), it.prefix()))
-                }
-                options.inet6RouteExcludeAddress.forEachRoute {
-                    builder.excludeRoute(IpPrefix(InetAddress.getByName(it.address()), it.prefix()))
-                }
-            } else {
-                v4.forEach { builder.addRoute(it.address(), it.prefix()) }
-                v6.forEach { builder.addRoute(it.address(), it.prefix()) }
-            }
-            options.includePackage.forEachString { name -> if (name.isNotBlank()) runCatching { builder.addAllowedApplication(name) } }
-            options.excludePackage.forEachString { name -> if (name.isNotBlank()) runCatching { builder.addDisallowedApplication(name) } }
-        }
-        val established = builder.establish() ?: error("Android did not grant the VPN interface")
+        val established = VpnTunnelBuilder.establish(this, options)
         closeTun()
         tunDescriptor = established
         return established.fd
-    }
-
-    private fun RoutePrefixIterator.forEachRoute(action: (RoutePrefix) -> Unit) { while (hasNext()) action(next()) }
-    private fun RoutePrefixIterator.toRouteList(): List<RoutePrefix> {
-        val result = mutableListOf<RoutePrefix>()
-        while (hasNext()) result += next()
-        return result
-    }
-    private fun StringIterator.forEachString(action: (String) -> Unit) { while (hasNext()) action(next()) }
-
-    private fun networkInterfaceIterator(): NetworkInterfaceIterator {
-        val interfaces = java.net.NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().mapNotNull { source ->
-            runCatching {
-                val item = io.nekohasekai.libbox.NetworkInterface()
-                item.index = source.index
-                item.mtu = runCatching { source.mtu }.getOrDefault(0)
-                item.name = source.name
-                item.addresses = stringIterator(source.interfaceAddresses.mapNotNull { entry ->
-                    val address = entry.address.hostAddress?.substringBefore('%') ?: return@mapNotNull null
-                    "$address/${entry.networkPrefixLength}"
-                })
-                item.flags = 0
-                item.type = Libbox.InterfaceTypeOther
-                item.dnsServer = stringIterator(emptyList())
-                item.gateway = stringIterator(emptyList())
-                item.metered = false
-                item
-            }.getOrNull()
-        }
-        val type = NetworkInterfaceIterator::class.java
-        var index = 0
-        return Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, _ ->
-            when (method.name) {
-                "hasNext" -> index < interfaces.size
-                "next" -> if (index < interfaces.size) interfaces[index++] else null
-                else -> defaultValue(method)
-            }
-        } as NetworkInterfaceIterator
-    }
-
-    private fun stringIterator(values: List<String>): StringIterator {
-        val type = StringIterator::class.java
-        var index = 0
-        return Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, _ ->
-            when (method.name) {
-                "hasNext" -> index < values.size
-                "len" -> values.size
-                "next" -> if (index < values.size) values[index++] else ""
-                else -> defaultValue(method)
-            }
-        } as StringIterator
     }
 
     private fun defaultValue(method: Method): Any? = when (method.returnType) {
