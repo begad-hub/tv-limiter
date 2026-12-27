@@ -30,6 +30,8 @@ android {
 }
 
 dependencies {
+    // Built from the pinned sing-box-extended source in the CI engine job.
+    implementation(files("libs/libbox.aar"))
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
