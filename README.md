@@ -6,6 +6,10 @@ This repository contains the original Android TV UI prototype and traffic-shapin
 
 The Kotlin `ThrottleVpnService` in this repository is not a complete packet-forwarding VPN. A TUN file descriptor must be connected to a real userspace TCP/UDP network stack. Simply reading packets from TUN and writing them back does not forward them to the internet. The original APK is therefore a **non-functional prototype** and must not be used to route the TV's live internet traffic.
 
+## Android TV home-screen shortcut
+
+The app includes a separate **NetLimiter** launcher tile that opens the installed `com.elbhoty.netlimiter` app. It does not modify NetLimiter or add automatic VPN connection.
+
 ## Working-engine route: sing-box-extended
 
 The profiles in `config/` are designed for the SFA Android client built with [sing-box-extended](https://github.com/shtorm-7/sing-box-extended). That fork documents a bandwidth-limiter outbound supporting TCP and UDP, and publishes Android APK builds. Each profile uses a direct outbound (no paid or remote proxy server), a TUN inbound, and a global bidirectional cap.
