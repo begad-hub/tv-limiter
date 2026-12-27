@@ -134,12 +134,16 @@ class ThrottleVpnService : VpnService() {
         val builder = Builder().setSession("TV Speed Limiter").setMtu(options.mtu)
             .addDisallowedApplication(packageName)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
-        options.inet4Address.forEachRoute { builder.addAddress(it.address(), it.prefix()) }
-        options.inet6Address.forEachRoute { builder.addAddress(it.address(), it.prefix()) }
+        val address4 = options.inet4Address.toRouteList()
+        val address6 = options.inet6Address.toRouteList()
+        address4.forEach { builder.addAddress(it.address(), it.prefix()) }
+        address6.forEach { builder.addAddress(it.address(), it.prefix()) }
         if (options.autoRoute) {
             options.dnsServerAddress.forEachString { if (it.isNotBlank()) builder.addDnsServer(it) }
             val v4 = options.inet4RouteAddress.toRouteList().ifEmpty { options.inet4RouteRange.toRouteList() }
             val v6 = options.inet6RouteAddress.toRouteList().ifEmpty { options.inet6RouteRange.toRouteList() }
+            if (v4.isEmpty() && address4.isNotEmpty()) builder.addRoute("0.0.0.0", 0)
+            if (v6.isEmpty() && address6.isNotEmpty()) builder.addRoute("::", 0)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 v4.forEach { builder.addRoute(IpPrefix(InetAddress.getByName(it.address()), it.prefix())) }
                 v6.forEach { builder.addRoute(IpPrefix(InetAddress.getByName(it.address()), it.prefix())) }
