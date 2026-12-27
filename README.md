@@ -1,48 +1,41 @@
 # TV Speed Limiter
 
-This repository contains the original Android TV UI prototype and traffic-shaping profiles for a working VPN engine.
+An Android TV app project intended to apply a system-wide internet bandwidth cap through Android's `VpnService`.
 
-## Important: do not use the original prototype APK as a traffic limiter
+## Current state — prototype only
 
-The Kotlin `ThrottleVpnService` in this repository is not a complete packet-forwarding VPN. A TUN file descriptor must be connected to a real userspace TCP/UDP network stack. Simply reading packets from TUN and writing them back does not forward them to the internet. The original APK is therefore a **non-functional prototype** and must not be used to route the TV's live internet traffic.
+The app currently provides a TV-friendly profile selector for **2, 4 and 6 Mbps** and remembers the selected profile. It opens its own screen from the stock Android TV launcher.
 
-## Android TV home-screen shortcut
+**The selected profile is not yet enforcing traffic. Do not use this APK as a live VPN limiter.** The current Kotlin `ThrottleVpnService` is only a placeholder. A working VPN must pass packets through a real TCP/UDP userspace network stack; reading packets from the TUN descriptor and writing them back is not internet forwarding.
 
-The app includes a separate **NetLimiter** launcher tile that opens the installed `com.elbhoty.netlimiter` app. It does not modify NetLimiter or add automatic VPN connection.
+## Limiter profiles
 
-## Working-engine route: sing-box-extended
+The `config/` directory contains reference configurations for the [sing-box-extended](https://github.com/shtorm-7/sing-box-extended) engine:
 
-The profiles in `config/` are designed for the SFA Android client built with [sing-box-extended](https://github.com/shtorm-7/sing-box-extended). That fork documents a bandwidth-limiter outbound supporting TCP and UDP, and publishes Android APK builds. Each profile uses a direct outbound (no paid or remote proxy server), a TUN inbound, and a global bidirectional cap.
-
-### Available speed profiles
-
-| Profile file | Configured rate |
+| Profile | Rate |
 |---|---:|
-| `tv-2mbps-sing-box-extended.json` | `250KB/s` ≈ 2 Mbps |
-| `tv-4mbps-sing-box-extended.json` | `500KB/s` ≈ 4 Mbps |
-| `tv-6mbps-sing-box-extended.json` | `750KB/s` ≈ 6 Mbps |
+| `tv-2mbps-sing-box-extended.json` | 250 KB/s ≈ 2 Mbps |
+| `tv-4mbps-sing-box-extended.json` | 500 KB/s ≈ 4 Mbps |
+| `tv-6mbps-sing-box-extended.json` | 750 KB/s ≈ 6 Mbps |
 
-- `strategy: global` shares one limiter across all routed flows.
-- `mode: bidirectional` shapes both upload and download.
-- Private LAN ranges are excluded so local devices and router management remain reachable.
-- Rates use decimal units: 1 KB = 1,000 bytes and 1 Mbps = 1,000,000 bits/second.
+The fork documents a bandwidth-limiter outbound supporting TCP and UDP, with global, upload-only, download-only and bidirectional strategies. The reference profiles use a direct outbound, so they do not require a remote proxy server.
 
-### How to use a profile
+These JSON files are currently usable as profiles in a compatible SFA Extended client; they are **not yet connected to this app's UI or VPN service**.
 
-1. On the Google TV, open SFA Extended.
-2. Add/import the desired JSON profile from its raw GitHub URL. For example:
-   - 2 Mbps: `https://raw.githubusercontent.com/begad-hub/tv-limiter/main/config/tv-2mbps-sing-box-extended.json`
-   - 4 Mbps: `https://raw.githubusercontent.com/begad-hub/tv-limiter/main/config/tv-4mbps-sing-box-extended.json`
-   - 6 Mbps: `https://raw.githubusercontent.com/begad-hub/tv-limiter/main/config/tv-6mbps-sing-box-extended.json`
-3. Select the profile you want and start the VPN. Android will show its VPN permission prompt if needed.
-4. Verify the TV can browse and stream, then measure throughput over a sustained download. Check both download and upload.
+## Embedded-engine integration plan
 
-**Important:** These are average rate limiters with a small burst allowance, not strict per-packet ceilings. Brief speed-test spikes can occur. The 2 Mbps profile has been reported working on the user's TV; the 4 and 6 Mbps profiles still need device testing. If VPN startup breaks internet access, stop the VPN from SFA or Android VPN settings.
+1. Build the fork's Android `libbox.aar` for the TV's supported CPU ABI(s).
+2. Add the Android platform bridge and lifecycle code needed to host libbox from this app's own `VpnService`.
+3. Generate the TUN configuration from the selected 2 / 4 / 6 Mbps profile and pass it to libbox.
+4. Handle VPN consent, foreground notification, stop/revoke, network changes and boot startup.
+5. Verify real traffic on the TV: internet/DNS/IPv4/IPv6, streaming, upload and download caps, profile switching and recovery after reboot.
 
-## Building the custom app
+The embedded engine is based on sing-box-extended. Before distributing an APK containing it, comply with its GPL-3.0-or-later licensing requirements, including providing the corresponding source and notices.
 
-The GitHub Actions workflow currently builds the original UI prototype only. It does **not** embed sing-box-extended, so its APK is not yet a working speed limiter. Integrating the engine into our own branded D-pad UI is the remaining development step.
+## Build and validation
 
-## Build status
+GitHub Actions currently:
+- validates all three reference JSON profiles with the matching sing-box-extended command-line validator;
+- compiles the Android UI prototype and uploads an artifact clearly marked **DO NOT USE AS VPN**.
 
-GitHub Actions builds a debug APK for compile checks. A successful build proves only that the Android source compiles; it does not prove VPN forwarding or rate limiting.
+A successful Android build proves only that the UI source compiles. It does not prove VPN forwarding or rate limiting.
