@@ -1,4 +1,4 @@
-name: Build Android APK and validate traffic profile
+name: Build Android TV app and validate limiter profiles
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  validate-profile:
+  validate-profiles:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -16,11 +16,14 @@ jobs:
           mkdir -p /tmp/sing-box
           curl -fsSL "https://github.com/shtorm-7/sing-box-extended/releases/download/v1.14.10-extended-2.7.6/sing-box-1.14.10-extended-2.7.6-linux-amd64.tar.gz" -o /tmp/sing-box.tar.gz
           tar -xzf /tmp/sing-box.tar.gz -C /tmp/sing-box
-      - name: Validate 2 Mbps TUN profile
+      - name: Validate all 2, 4 and 6 Mbps TUN profiles
         run: |
           SB_BIN="$(find /tmp/sing-box -type f -name sing-box | head -n 1)"
           test -n "$SB_BIN"
-          "$SB_BIN" check -c config/tv-2mbps-sing-box-extended.json
+          for profile in config/tv-2mbps-sing-box-extended.json config/tv-4mbps-sing-box-extended.json config/tv-6mbps-sing-box-extended.json; do
+            echo "Validating $profile"
+            "$SB_BIN" check -c "$profile"
+          done
 
   build-prototype:
     runs-on: ubuntu-latest
