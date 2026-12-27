@@ -131,7 +131,8 @@ class ThrottleVpnService : VpnService() {
     }
 
     private fun establishTun(options: TunOptions): Int {
-        val builder = Builder().setSession("TV Speed Limiter").setMtu(options.mtu)\n            .addDisallowedApplication(packageName)
+        val builder = Builder().setSession("TV Speed Limiter").setMtu(options.mtu)
+            .addDisallowedApplication(packageName)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
         options.inet4Address.forEachRoute { builder.addAddress(it.address(), it.prefix()) }
         options.inet6Address.forEachRoute { builder.addAddress(it.address(), it.prefix()) }
