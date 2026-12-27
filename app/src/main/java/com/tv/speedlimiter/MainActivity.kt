@@ -33,6 +33,10 @@ class MainActivity : AppCompatActivity() {
             if (isVpnRunning()) stopLimiter() else requestVpnPermission()
         }
         updateUi()
+
+        // Start the embedded VPN automatically whenever the app is opened.
+        // Android will show its VPN consent dialog on first use if required.
+        requestVpnPermission()
     }
 
     private fun setCap(mbps: Int) {
