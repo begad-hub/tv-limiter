@@ -5,11 +5,13 @@
   "dns": {
     "servers": [
       {
-        "type": "local",
-        "tag": "local"
+        "type": "udp",
+        "tag": "cloudflare-dns",
+        "server": "1.1.1.1",
+        "server_port": 53
       }
     ],
-    "final": "local"
+    "final": "cloudflare-dns"
   },
   "inbounds": [
     {
