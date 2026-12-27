@@ -1,6 +1,6 @@
 {
   "log": { "level": "info" },
-  "dns": { "servers": [{ "type": "local", "tag": "local" }], "final": "local" },
+  "dns": { "servers": [{ "type": "udp", "tag": "cloudflare-dns", "server": "1.1.1.1", "server_port": 53 }], "final": "cloudflare-dns" },
   "inbounds": [{
     "type": "tun",
     "tag": "tv-tun",
