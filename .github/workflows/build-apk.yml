@@ -1,4 +1,4 @@
-name: Build Android TV app and validate limiter profiles
+name: Build embedded Android TV speed limiter
 
 on:
   push:
@@ -68,7 +68,7 @@ jobs:
             sing-box/libbox.aar
             sing-box/libbox-legacy.aar
 
-  build-prototype:
+  build-android-app:
     needs: build-embedded-engine
     runs-on: ubuntu-latest
     steps:
@@ -92,10 +92,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Build Debug APK (UI prototype only)
+      - name: Build Android TV APK
         run: gradle assembleDebug
-      - name: Upload prototype APK (not for live VPN use)
+      - name: Upload embedded VPN APK candidate
         uses: actions/upload-artifact@v4
         with:
-          name: TvSpeedLimiter-UI-prototype-DO-NOT-USE-AS-VPN
+          name: TvSpeedLimiter-embedded-vpn-candidate
           path: app/build/outputs/apk/debug/*.apk
