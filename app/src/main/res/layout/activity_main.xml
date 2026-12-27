@@ -6,7 +6,6 @@
     android:orientation="vertical"
     android:padding="40dp"
     android:background="#111827">
-
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -15,16 +14,14 @@
         android:textStyle="bold"
         android:textColor="#F9FAFB"
         android:layout_marginBottom="18dp" />
-
     <TextView
         android:id="@+id/tvStatus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="VPN engine is being integrated"
+        android:text="VPN is off"
         android:textSize="18sp"
         android:textColor="#FBBF24"
         android:layout_marginBottom="24dp" />
-
     <TextView
         android:id="@+id/tvCap"
         android:layout_width="wrap_content"
@@ -33,33 +30,25 @@
         android:textSize="22sp"
         android:textColor="#38BDF8"
         android:layout_marginBottom="18dp" />
-
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/btnCap2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="2 Mbps"
-            android:focusable="true"
-            android:layout_marginEnd="12dp" />
-
-        <Button
-            android:id="@+id/btnCap4"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="4 Mbps"
-            android:focusable="true"
-            android:layout_marginEnd="12dp" />
-
-        <Button
-            android:id="@+id/btnCap6"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="6 Mbps"
+        <Button android:id="@+id/btnCap2" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="2 Mbps"
+            android:focusable="true" android:layout_marginEnd="12dp" />
+        <Button android:id="@+id/btnCap4" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="4 Mbps"
+            android:focusable="true" android:layout_marginEnd="12dp" />
+        <Button android:id="@+id/btnCap6" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="6 Mbps"
             android:focusable="true" />
     </LinearLayout>
+    <Button
+        android:id="@+id/btnStartStop"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Start limiter"
+        android:focusable="true"
+        android:layout_marginTop="28dp" />
 </LinearLayout>
