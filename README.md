@@ -39,3 +39,8 @@ GitHub Actions currently:
 - compiles the Android UI prototype and uploads an artifact clearly marked **DO NOT USE AS VPN**.
 
 A successful Android build proves only that the UI source compiles. It does not prove VPN forwarding or rate limiting.
+
+
+## Embedded Android engine build
+
+CI now builds the pinned `sing-box-extended` ARM64 `libbox.aar` and packages it into the Android APK build. This is the native engine dependency only: the app's Android `VpnService` platform bridge and profile-start/stop integration are still in development, so the APK is not yet a functioning traffic limiter.
