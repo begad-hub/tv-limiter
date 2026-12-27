@@ -68,7 +68,10 @@ class ThrottleVpnService : VpnService() {
     private fun reloadProfile(rate: Int) {
         if (rate !in listOf(2, 4, 6)) return
         val server = commandServer
-        if (server == null) { if (isRunning) startEngine(rate); return }
+        if (server == null) {
+            startEngine(rate)
+            return
+        }
         try {
             val config = assets.open("tv-${rate}mbps-sing-box-extended.json").bufferedReader().use { it.readText() }
             Libbox.checkConfig(config)
