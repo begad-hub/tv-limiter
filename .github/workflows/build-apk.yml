@@ -69,6 +69,7 @@ jobs:
             sing-box/libbox-legacy.aar
 
   build-prototype:
+    needs: build-embedded-engine
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -78,6 +79,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Download embedded libbox AAR
+        uses: actions/download-artifact@v4
+        with:
+          name: sing-box-extended-libbox-arm64-1.14.10-extended-2.7.6
+          path: app/libs
+      - name: Verify embedded library
+        run: |
+          test -s app/libs/libbox.aar
+          unzip -l app/libs/libbox.aar | grep 'jni/arm64-v8a/libbox.so'
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
