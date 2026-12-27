@@ -91,7 +91,7 @@ class ThrottleVpnService : VpnService() {
                 "openTun" -> establishTun(values[0] as TunOptions)
                 "autoDetectInterfaceControl", "bindInterfaceControl" -> { protect(values[0] as Int); null }
                 "usePlatformAutoDetectInterfaceControl" -> true
-                "getInterfaces" -> emptyNetworkInterfaceIterator()
+                "getInterfaces" -> networkInterfaceIterator()
                 "underNetworkExtension", "underAppStore", "includeAllNetworks", "usePlatformBridge", "usePlatformShell" -> false
                 "tailscaleHostname" -> Build.MODEL ?: "Android TV"
                 "readWIFIState" -> Libbox.newWIFIState("", "")
@@ -174,11 +174,47 @@ class ThrottleVpnService : VpnService() {
     }
     private fun StringIterator.forEachString(action: (String) -> Unit) { while (hasNext()) action(next()) }
 
-    private fun emptyNetworkInterfaceIterator(): NetworkInterfaceIterator {
+    private fun networkInterfaceIterator(): NetworkInterfaceIterator {
+        val interfaces = java.net.NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().mapNotNull { source ->
+            runCatching {
+                val item = io.nekohasekai.libbox.NetworkInterface()
+                item.index = source.index
+                item.mtu = runCatching { source.mtu }.getOrDefault(0)
+                item.name = source.name
+                item.addresses = stringIterator(source.interfaceAddresses.mapNotNull { entry ->
+                    val address = entry.address.hostAddress?.substringBefore('%') ?: return@mapNotNull null
+                    "$address/${entry.networkPrefixLength}"
+                })
+                item.flags = 0
+                item.type = Libbox.InterfaceTypeOther
+                item.dnsServer = stringIterator(emptyList())
+                item.gateway = stringIterator(emptyList())
+                item.metered = false
+                item
+            }.getOrNull()
+        }
         val type = NetworkInterfaceIterator::class.java
+        var index = 0
         return Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, _ ->
-            when (method.name) { "hasNext" -> false; "next" -> null; else -> defaultValue(method) }
+            when (method.name) {
+                "hasNext" -> index < interfaces.size
+                "next" -> if (index < interfaces.size) interfaces[index++] else null
+                else -> defaultValue(method)
+            }
         } as NetworkInterfaceIterator
+    }
+
+    private fun stringIterator(values: List<String>): StringIterator {
+        val type = StringIterator::class.java
+        var index = 0
+        return Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, _ ->
+            when (method.name) {
+                "hasNext" -> index < values.size
+                "len" -> values.size
+                "next" -> if (index < values.size) values[index++] else ""
+                else -> defaultValue(method)
+            }
+        } as StringIterator
     }
 
     private fun defaultValue(method: Method): Any? = when (method.returnType) {
