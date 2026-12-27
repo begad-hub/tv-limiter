@@ -70,7 +70,7 @@ class ThrottleVpnService : VpnService() {
         val server = commandServer
         if (server == null) { if (isRunning) startEngine(rate); return }
         try {
-            val config = assets.open("tv-$rate-mbps-sing-box-extended.json").bufferedReader().use { it.readText() }
+            val config = assets.open("tv-${rate}mbps-sing-box-extended.json").bufferedReader().use { it.readText() }
             Libbox.checkConfig(config)
             server.startOrReloadService(config, OverrideOptions())
             getSharedPreferences("tv_speed_limiter", MODE_PRIVATE).edit()
@@ -131,7 +131,7 @@ class ThrottleVpnService : VpnService() {
     }
 
     private fun establishTun(options: TunOptions): Int {
-        val builder = Builder().setSession("TV Speed Limiter").setMtu(options.mtu)
+        val builder = Builder().setSession("TV Speed Limiter").setMtu(options.mtu)\n            .addDisallowedApplication(packageName)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
         options.inet4Address.forEachRoute { builder.addAddress(it.address(), it.prefix()) }
         options.inet6Address.forEachRoute { builder.addAddress(it.address(), it.prefix()) }
