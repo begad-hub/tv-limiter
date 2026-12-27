@@ -20,7 +20,7 @@ jobs:
         run: |
           SB_BIN="$(find /tmp/sing-box -type f -name sing-box | head -n 1)"
           test -n "$SB_BIN"
-          for profile in config/tv-2mbps-sing-box-extended.json config/tv-4mbps-sing-box-extended.json config/tv-6mbps-sing-box-extended.json; do
+          for profile in config/tv-2mbps-sing-box-extended.json config/tv-4mbps-sing-box-extended.json config/tv-6mbps-sing-box-extended.json app/src/main/assets/tv-2mbps-sing-box-extended.json app/src/main/assets/tv-4mbps-sing-box-extended.json app/src/main/assets/tv-6mbps-sing-box-extended.json; do
             echo "Validating $profile"
             "$SB_BIN" check -c "$profile"
           done
@@ -48,14 +48,17 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Go
+        if: steps.libbox-cache.outputs.cache-hit != 'true'
         uses: actions/setup-go@v6
         with:
           go-version: '1.26.4'
       - name: Set up Android SDK and NDK
+        if: steps.libbox-cache.outputs.cache-hit != 'true'
         uses: android-actions/setup-android@v3
         with:
           packages: 'ndk;28.0.13004108'
       - name: Install gomobile tools
+        if: steps.libbox-cache.outputs.cache-hit != 'true'
         working-directory: sing-box
         run: |
           go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
@@ -78,7 +81,7 @@ jobs:
             sing-box/libbox-legacy.aar
 
   build-android-app:
-    needs: build-embedded-engine
+    needs: [ build-embedded-engine, validate-profiles ]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
