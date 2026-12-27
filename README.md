@@ -1,46 +1,44 @@
 # TV Speed Limiter
 
-An Android TV app project intended to apply a system-wide internet bandwidth cap through Android's `VpnService`.
+An Android TV app intended to apply a system-wide upload and download cap through Android's `VpnService`, using an embedded ARM64 build of sing-box-extended.
 
-## Current state — prototype only
+## Current integration status
 
-The app currently provides a TV-friendly profile selector for **2, 4 and 6 Mbps** and remembers the selected profile. It opens its own screen from the stock Android TV launcher.
+The project now contains the first embedded runtime implementation:
+- initializes the bundled `libbox` engine;
+- requests Android VPN consent from the app screen;
+- starts and stops a foreground `VpnService`;
+- establishes the Android TUN interface and passes its file descriptor to libbox;
+- loads bundled **2, 4 and 6 Mbps** bidirectional limiter profiles;
+- remembers the selected profile and can reload it while the service is running.
 
-**The selected profile is not yet enforcing traffic. Do not use this APK as a live VPN limiter.** The current Kotlin `ThrottleVpnService` is only a placeholder. A working VPN must pass packets through a real TCP/UDP userspace network stack; reading packets from the TUN descriptor and writing them back is not internet forwarding.
+**This integration is not yet verified on a physical Android TV. Do not assume that traffic is being limited until the APK builds and on-device tests pass.** A successful compile alone cannot prove that DNS, IPv4/IPv6 routing, streaming, upload/download shaping, and profile switching work correctly.
+
+The Android platform adapter currently targets the simple direct-outbound use case and deliberately excludes the app's own package from the VPN so the embedded engine's own network connections do not loop back into its TUN.
 
 ## Limiter profiles
 
-The `config/` directory contains reference configurations for the [sing-box-extended](https://github.com/shtorm-7/sing-box-extended) engine:
+The app bundles the following configurations under `app/src/main/assets/`:
 
-| Profile | Rate |
-|---|---:|
-| `tv-2mbps-sing-box-extended.json` | 250 KB/s ≈ 2 Mbps |
-| `tv-4mbps-sing-box-extended.json` | 500 KB/s ≈ 4 Mbps |
-| `tv-6mbps-sing-box-extended.json` | 750 KB/s ≈ 6 Mbps |
+| Profile | Rate | Engine speed value |
+|---|---:|---:|
+| 2 Mbps | 2 Mbps | 250 KB/s |
+| 4 Mbps | 4 Mbps | 500 KB/s |
+| 6 Mbps | 6 Mbps | 750 KB/s |
 
-The fork documents a bandwidth-limiter outbound supporting TCP and UDP, with global, upload-only, download-only and bidirectional strategies. The reference profiles use a direct outbound, so they do not require a remote proxy server.
+The limiter uses the sing-box-extended `bandwidth-limiter` outbound with `strategy: global` and `mode: bidirectional`. It applies to traffic routed through the Android VPN; it is not a router-wide cap for other devices.
 
-These JSON files are currently usable as profiles in a compatible SFA Extended client; they are **not yet connected to this app's UI or VPN service**.
+## What still needs testing
 
-## Embedded-engine integration plan
+1. Confirm the app installs and launches from the stock Android TV launcher.
+2. Confirm the first-time Android VPN permission prompt appears and the service starts.
+3. Verify DNS, IPv4 and IPv6 connectivity while the VPN is active.
+4. Measure both upload and download rates against each selected profile.
+5. Verify changing profiles reloads the live service without losing connectivity.
+6. Verify stop, revoke, app restart and TV reboot recovery.
 
-1. Build the fork's Android `libbox.aar` for the TV's supported CPU ABI(s).
-2. Add the Android platform bridge and lifecycle code needed to host libbox from this app's own `VpnService`.
-3. Generate the TUN configuration from the selected 2 / 4 / 6 Mbps profile and pass it to libbox.
-4. Handle VPN consent, foreground notification, stop/revoke, network changes and boot startup.
-5. Verify real traffic on the TV: internet/DNS/IPv4/IPv6, streaming, upload and download caps, profile switching and recovery after reboot.
+Automatic boot startup is intentionally not enabled yet; it should only be added after the VPN path is proven reliable on the TV.
 
-The embedded engine is based on sing-box-extended. Before distributing an APK containing it, comply with its GPL-3.0-or-later licensing requirements, including providing the corresponding source and notices.
+## Build and licensing
 
-## Build and validation
-
-GitHub Actions currently:
-- validates all three reference JSON profiles with the matching sing-box-extended command-line validator;
-- compiles the Android UI prototype and uploads an artifact clearly marked **DO NOT USE AS VPN**.
-
-A successful Android build proves only that the UI source compiles. It does not prove VPN forwarding or rate limiting.
-
-
-## Embedded Android engine build
-
-CI now builds the pinned `sing-box-extended` ARM64 `libbox.aar` and packages it into the Android APK build. This is the native engine dependency only: the app's Android `VpnService` platform bridge and profile-start/stop integration are still in development, so the APK is not yet a functioning traffic limiter.
+GitHub Actions builds the pinned `shtorm-7/sing-box-extended` ARM64 `libbox.aar`, validates the reference profiles and builds the Android APK. The engine is GPL-3.0-or-later; distribution must comply with its corresponding-source and notice requirements.
